@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="碧桂园水印" />
 <meta name="theme-color" content="#0b1120" />
-<title>碧桂园水印助手 v3.1</title>
+<title>碧桂园水印助手 v3.2</title>
 <link id="faviconLink" rel="icon" type="image/png" href="" />
 <link id="appleIconLink" rel="apple-touch-icon" href="" />
 <link id="manifestLink" rel="manifest" href="" />
@@ -59,7 +59,7 @@
   }
   #wmCanvas { display: block; max-width: 100%; max-height: 320px; }
 
-  /* 多图缩略条（带单张独立删除 + 追加） */
+  /* 多图缩略条 */
   .thumb-bar {
     display: flex; gap: 8px; overflow-x: auto;
     margin-top: 10px; padding-bottom: 4px;
@@ -203,7 +203,8 @@
     background: var(--surface); color: #e2e8f0; border: 1px solid var(--border); cursor: pointer;
   }
   .sec-btn.warn { color: #fca5a5; border-color: #7f1d1d; }
-  .sec-btn.success { background: #059669; color: #fff; border: none; width: 100%; }
+  .sec-btn.success { background: #059669; color: #fff; border: none; }
+  .sec-btn.wx { background: #07c160; color: #fff; border: none; }
 
   .slider-header { display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
   .accent-val { color: var(--primary-light); font-weight: 600; }
@@ -251,19 +252,21 @@
     border-radius: 10px; padding: 12px; margin-bottom: 12px;
   }
 
-  /* 底部固定保存栏 */
+  /* 底部固定保存与分享栏 */
   .bottom-bar {
     position: fixed; left: 0; right: 0; bottom: 0;
     background: rgba(15, 23, 42, 0.96); border-top: 1px solid var(--surface);
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     z-index: 90;
   }
-  .bottom-inner { max-width: 540px; margin: 0 auto; display: flex; gap: 10px; }
+  .bottom-inner { max-width: 540px; margin: 0 auto; display: flex; gap: 8px; }
   .save-btn {
-    height: 46px; border-radius: 10px; border: none; font-size: 15px; font-weight: 600; cursor: pointer;
+    height: 46px; border-radius: 10px; border: none; font-size: 14px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; white-space: nowrap;
   }
   .main-save { flex: 1; background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; }
-  .next-save { width: 132px; background: var(--yellow); color: #0f172a; }
+  .wx-share-btn { padding: 0 14px; background: linear-gradient(135deg, #07c160, #059669); color: #fff; }
+  .next-save { padding: 0 12px; background: var(--yellow); color: #0f172a; }
 
   /* 全屏/长按保存弹窗 */
   .modal {
@@ -272,12 +275,13 @@
     align-items: center; justify-content: center; padding: 16px;
   }
   .modal.show { display: flex; }
-  .modal-tip { color: var(--yellow); font-size: 14px; font-weight: 600; margin-bottom: 10px; text-align: center; }
+  .modal-tip { color: var(--yellow); font-size: 14px; font-weight: 600; margin-bottom: 10px; text-align: center; line-height: 1.4; }
   .modal-img { max-width: 100%; max-height: 75vh; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,0.6); }
-  .modal-actions { display: flex; gap: 12px; margin-top: 14px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
   .modal-btn {
-    padding: 9px 20px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer;
+    padding: 9px 18px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer;
   }
+  .modal-wx { background: #07c160; color: #fff; }
   .modal-dl { background: var(--primary); color: #fff; }
   .modal-close { background: var(--surface); color: #e2e8f0; border: 1px solid var(--border); }
 
@@ -441,9 +445,12 @@
       <button class="collage-btn" onclick="generateCollage()">🧩 一键生成拼图汇报</button>
 
       <div class="collage-preview-box hidden" id="collageResultBox">
-        <span class="field-label" style="color:#4ade80;">✅ 拼图已生成（微信内长按图片保存，浏览器点下方按钮）：</span>
+        <span class="field-label" style="color:#4ade80;">✅ 拼图已生成（可直接分享发微信或保存）：</span>
         <img id="collageResultImg" class="collage-img" alt="拼图汇报" />
-        <button class="sec-btn success" style="margin-top:10px;" onclick="saveCollageImage()">💾 保存这张拼图汇报</button>
+        <div class="row-2" style="margin-top:10px;">
+          <button class="sec-btn wx" onclick="shareCollageImage()">📤 发微信</button>
+          <button class="sec-btn success" onclick="saveCollageImage()">💾 保存拼图</button>
+        </div>
       </div>
     </div>
   </div>
@@ -523,12 +530,12 @@
     <div class="share-banner">
       <div class="card-title" style="border-left-color:#10b981;">一键分享配置给同事</div>
       <p class="sub-tip" style="color:#cbd5e1; margin-bottom:10px;">把你当前设好的地点、模板、巡检事项和水印位置打包成专属链接发到工作群，同事点开直接自动填好，选照片就能存！</p>
-      <button class="sec-btn success" onclick="copyShareConfigLink()">🔗 复制专属配置链接发群</button>
+      <button class="sec-btn success" style="width:100%;" onclick="copyShareConfigLink()">🔗 复制专属配置链接发群</button>
     </div>
 
     <div class="card">
-      <div class="card-title">添加到手机桌面（像真 App 一样用）</div>
-      <p class="sub-tip">本工具已内置碧桂园专属桌面图标。在手机浏览器点击底部/右上角菜单里的 <b>“添加到主屏幕”</b>，桌面就会出现独立图标，全屏秒开不用翻微信记录。</p>
+      <div class="card-title">添加到手机桌面（支持一键发微信）</div>
+      <p class="sub-tip">在手机自带浏览器（Chrome / Safari / 系统浏览器）打开本页并点 <b>“添加到主屏幕”</b>，不仅像真 App 一样全屏运行，点底部 <b>“📤 发微信”</b> 还能直接唤起系统分享面板，选微信直接发给群或好友！</p>
     </div>
 
     <div class="card">
@@ -556,20 +563,22 @@
   </div>
 </div>
 
-<!-- 底部固定保存栏 -->
+<!-- 底部固定保存与发微信栏 -->
 <div class="bottom-bar" id="bottomBar">
   <div class="bottom-inner">
-    <button class="save-btn main-save" onclick="saveCurrentPhoto(false)">💾 保存高清原图</button>
-    <button class="save-btn next-save hidden" id="btnSaveNext" onclick="saveCurrentPhoto(true)">保存并下一张 ➔</button>
+    <button class="save-btn main-save" onclick="saveCurrentPhoto(false)">💾 保存原图</button>
+    <button class="save-btn wx-share-btn" onclick="shareCurrentPhoto()">📤 发微信</button>
+    <button class="save-btn next-save hidden" id="btnSaveNext" onclick="saveCurrentPhoto(true)">下一张 ➔</button>
   </div>
 </div>
 
-<!-- 全屏预览 / 微信内长按保存弹窗 -->
+<!-- 全屏预览 / 微信内长按保存转发弹窗 -->
 <div class="modal" id="previewModal" onclick="if(event.target===this) closePreviewModal()">
-  <div class="modal-tip" id="modalTip">📱 手机微信内请【长按下方图片】保存到相册</div>
+  <div class="modal-tip" id="modalTip">📱 微信内请【长按下方图片】-> 点击【发送给朋友】或【保存图片】</div>
   <img id="modalImg" class="modal-img" alt="高清预览" />
   <div class="modal-actions">
-    <button class="modal-btn modal-dl" onclick="triggerModalDownload()">直接下载文件</button>
+    <button class="modal-btn modal-wx" onclick="triggerModalShare()">📤 唤起分享</button>
+    <button class="modal-btn modal-dl" onclick="triggerModalDownload()">💾 下载文件</button>
     <button class="modal-btn modal-close" onclick="closePreviewModal()">关闭</button>
   </div>
 </div>
@@ -994,7 +1003,6 @@ function updatePhotoUI() {
       thumbBar.appendChild(div);
     });
 
-    // 末尾“+”追加按钮
     const addBtn = document.createElement('button');
     addBtn.className = 'thumb-add';
     addBtn.type = 'button';
@@ -1080,7 +1088,7 @@ function resetLogo() {
   showToast('已恢复内置官标');
 }
 
-// --- 核心绘图引擎（支持四角自适应避让） ---
+// --- 核心绘图引擎 ---
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -1431,49 +1439,118 @@ function drawMeetingTemplate(ctx, W, H, u, padX, padY, dateDot, week, cfg) {
   ctx.restore();
 }
 
+// 1:1 精修原版「今日水印相机」角标（含“今”字黄色微斜点 + 纹理真实可验框）
+function drawCustomJinChar(ctx, cx, topY, size) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.98)';
+  ctx.lineWidth = size * 0.165;
+
+  // 人字头
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.44, topY + size * 0.36);
+  ctx.lineTo(cx, topY + size * 0.06);
+  ctx.lineTo(cx + size * 0.44, topY + size * 0.36);
+  ctx.stroke();
+
+  // 中间标志性黄色微斜短横
+  ctx.save();
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = size * 0.145;
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.12, topY + size * 0.35);
+  ctx.lineTo(cx + size * 0.12, topY + size * 0.39);
+  ctx.stroke();
+  ctx.restore();
+
+  // 下方横折撇（┐）
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.32, topY + size * 0.56);
+  ctx.lineTo(cx + size * 0.28, topY + size * 0.56);
+  ctx.lineTo(cx + size * 0.10, topY + size * 0.88);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function drawCornerBadge(ctx, W, H, u, padX, padY, code, onLeft) {
   ctx.save();
   ctx.textBaseline = 'top';
   ctx.shadowColor = 'rgba(0,0,0,0.42)';
   ctx.shadowBlur = 4 * u;
-  const rx = onLeft ? (padX + 150 * u) : (W - padX);
+  const rx = onLeft ? (padX + 158 * u) : (W - padX);
   const by = H - padY;
 
+  // 底部防伪码
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.font = `600 ${Math.round(14.5 * u)}px "Helvetica Neue", Arial, sans-serif`;
-  ctx.fillText(`防伪 ${code || 'Y2HDBXDTTPKUCW'}`, rx, by - 17 * u);
-
-  const badgeW = 92 * u, badgeH = 26 * u, midY = by - 48 * u;
-  roundRect(ctx, rx - badgeW, midY, badgeW, badgeH, 4 * u);
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = `700 ${Math.round(14.8 * u)}px "Helvetica Neue", Arial, sans-serif`;
+  ctx.fillText(`防伪 ${code || 'Y2HDBXDTTPKUCW'}`, rx, by - 18 * u);
+
+  // 中间行：相机 + 带防伪底纹和深灰描边的「真实可验」
+  const badgeW = 96 * u, badgeH = 27 * u, midY = by - 50 * u;
+  const bx = rx - badgeW;
+
+  ctx.save();
+  roundRect(ctx, bx, midY, badgeW, badgeH, 5 * u);
+  ctx.fillStyle = 'rgba(244, 247, 250, 0.93)';
   ctx.fill();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.26)';
+  ctx.lineWidth = 0.9 * u;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    const wy = midY + i * 5.2 * u;
+    ctx.moveTo(bx - 4 * u, wy);
+    ctx.bezierCurveTo(bx + badgeW * 0.35, wy - 4 * u, bx + badgeW * 0.65, wy + 4 * u, bx + badgeW + 4 * u, wy);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  roundRect(ctx, bx, midY, badgeW, badgeH, 5 * u);
+  ctx.strokeStyle = 'rgba(51, 65, 85, 0.68)';
+  ctx.lineWidth = 1.6 * u;
+  ctx.stroke();
 
   ctx.save();
   ctx.shadowBlur = 0;
-  ctx.fillStyle = '#475569';
-  ctx.font = `900 ${Math.round(18.5 * u)}px sans-serif`;
+  ctx.fillStyle = '#334155';
+  ctx.font = `900 ${Math.round(18.5 * u)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('真实可验', rx - badgeW / 2, midY + badgeH / 2 + 0.5 * u);
+  ctx.fillText('真实可验', bx + badgeW / 2, midY + badgeH / 2 + 0.5 * u);
   ctx.restore();
 
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
-  ctx.fillStyle = 'rgba(255,255,255,0.94)';
-  ctx.font = `900 ${Math.round(23.5 * u)}px sans-serif`;
-  ctx.fillText('相机', rx - badgeW - 6 * u, midY);
-
-  const topY = by - 84 * u, chars = ['今', '日', '水', '印'], totalLogoW = 148 * u;
-  const startX = rx - totalLogoW, stepX = totalLogoW / 4;
-  ctx.save();
   ctx.fillStyle = 'rgba(255,255,255,0.96)';
-  ctx.font = `900 ${Math.round(31 * u)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+  ctx.font = `900 ${Math.round(24 * u)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+  ctx.fillText('相机', bx - 7 * u, midY + 1 * u);
+
+  // 顶部行：定制圆润宽体「今日水印」（今字为专属矢量+黄点）
+  const topY = by - 88 * u;
+  const totalLogoW = 152 * u;
+  const startX = rx - totalLogoW;
+  const stepX = totalLogoW / 4;
+
+  // 1. 矢量定制“今”字（带黄点）
+  drawCustomJinChar(ctx, startX + stepX * 0.5, topY + 1 * u, 33 * u);
+
+  // 2. 圆润加粗“日 水 印”
+  const restChars = ['日', '水', '印'];
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.97)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.97)';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 1.4 * u;
+  ctx.font = `900 ${Math.round(31 * u)}px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`;
   ctx.textAlign = 'center';
-  chars.forEach((ch, idx) => {
+  restChars.forEach((ch, idx) => {
     ctx.save();
-    ctx.translate(startX + stepX * (idx + 0.5), topY);
+    ctx.translate(startX + stepX * (idx + 1.5), topY + 2 * u);
     ctx.scale(1.06, 0.94);
+    ctx.strokeText(ch, 0, 0);
     ctx.fillText(ch, 0, 0);
     ctx.restore();
   });
@@ -1541,6 +1618,61 @@ function generateHighResDataUrl() {
   off.width = W; off.height = H;
   drawWatermarkScene(off.getContext('2d'), W, H, cur ? cur.img : null);
   return off.toDataURL('image/jpeg', state.config.fastQuality ? 0.88 : 0.95);
+}
+
+// --- 一键唤起系统分享（发微信） ---
+function dataUrlToFile(dataUrl, filename) {
+  const arr = dataUrl.split(',');
+  const mime = arr[0].match(/:(.*?);/)[1];
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) u8arr[n] = bstr.charCodeAt(n);
+  return new File([u8arr], filename, { type: mime });
+}
+
+async function shareImageDataUrl(dataUrl, filename) {
+  state.lastExportDataUrl = dataUrl;
+
+  if (isWeChatBrowser()) {
+    document.getElementById('modalTip').textContent = '📱 微信内请【长按下方图片】-> 点击【发送给朋友】直接发群';
+    document.getElementById('modalImg').src = dataUrl;
+    document.getElementById('previewModal').classList.add('show');
+    return;
+  }
+
+  try {
+    const file = dataUrlToFile(dataUrl, filename);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: '碧桂园水印照片'
+      });
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return; // 用户主动取消分享
+  }
+
+  // 不支持系统文件分享时（如电脑端），弹窗提示并可下载
+  document.getElementById('modalTip').textContent = '当前浏览器不支持直接唤起微信，请保存图片或用手机自带浏览器打开';
+  document.getElementById('modalImg').src = dataUrl;
+  document.getElementById('previewModal').classList.add('show');
+}
+
+function shareCurrentPhoto() {
+  const url = generateHighResDataUrl();
+  shareImageDataUrl(url, `bgy_${state.config.date}_${state.config.time.replace(':', '')}.jpg`);
+}
+
+function shareCollageImage() {
+  if (!state.collageDataUrl) return;
+  shareImageDataUrl(state.collageDataUrl, `bgy_collage_${state.config.date}.jpg`);
+}
+
+function triggerModalShare() {
+  if (!state.lastExportDataUrl) return;
+  shareImageDataUrl(state.lastExportDataUrl, `bgy_${state.config.date}.jpg`);
 }
 
 // --- 一键拼图汇报引擎 ---
@@ -1647,6 +1779,7 @@ function saveCollageImage() {
   if (!state.collageDataUrl) return;
   if (isWeChatBrowser()) {
     state.lastExportDataUrl = state.collageDataUrl;
+    document.getElementById('modalTip').textContent = '📱 手机微信内请【长按下方图片】保存到相册';
     document.getElementById('modalImg').src = state.collageDataUrl;
     document.getElementById('previewModal').classList.add('show');
   } else {
@@ -1669,6 +1802,7 @@ function downloadDataUrl(dataUrl, filename) {
 function openPreviewModal() {
   const url = generateHighResDataUrl();
   state.lastExportDataUrl = url;
+  document.getElementById('modalTip').textContent = '📱 微信内请【长按下方图片】-> 点击【发送给朋友】或【保存图片】';
   document.getElementById('modalImg').src = url;
   document.getElementById('previewModal').classList.add('show');
 }
@@ -1686,6 +1820,7 @@ function saveCurrentPhoto(goNext) {
   state.lastExportDataUrl = url;
 
   if (isWeChatBrowser()) {
+    document.getElementById('modalTip').textContent = '📱 手机微信内请【长按下方图片】保存到相册';
     document.getElementById('modalImg').src = url;
     document.getElementById('previewModal').classList.add('show');
   } else {
@@ -1746,69 +1881,4 @@ function bindEvents() {
         renderPreview();
         showToast('已永久保存官标');
       };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  });
-
-  document.getElementById('dateInput').addEventListener('change', (e) => {
-    state.config.date = e.target.value;
-    document.getElementById('weekdayLabel').textContent = getWeekday(e.target.value);
-    persistConfig(); renderPreview();
-  });
-  document.getElementById('timeInput').addEventListener('change', (e) => {
-    state.config.time = e.target.value;
-    persistConfig(); renderPreview();
-  });
-  document.getElementById('addressInput').addEventListener('input', (e) => {
-    state.config.address = e.target.value;
-    persistConfig(); renderPreview();
-  });
-  document.getElementById('weatherInput').addEventListener('input', (e) => {
-    state.config.weather = e.target.value;
-    persistConfig(); renderPreview();
-  });
-  document.getElementById('patrolPersonInput').addEventListener('input', (e) => {
-    state.config.patrolPerson = e.target.value;
-    persistConfig(); renderPreview();
-  });
-  document.getElementById('patrolNoteInput').addEventListener('input', (e) => {
-    state.config.patrolNote = e.target.value;
-    persistConfig(); renderPreview();
-  });
-  document.getElementById('scaleInput').addEventListener('input', (e) => {
-    state.config.scale = Number(e.target.value);
-    document.getElementById('scaleVal').textContent = state.config.scale + '%';
-    persistConfig(); renderPreview();
-  });
-  document.getElementById('verifyCodeInput').addEventListener('input', (e) => {
-    state.config.verifyCode = e.target.value;
-    persistConfig(); renderPreview();
-  });
-
-  const bindSwitch = (id, field) => {
-    document.getElementById(id).addEventListener('change', (e) => {
-      state.config[field] = e.target.checked;
-      persistConfig();
-      renderPreview();
-    });
-  };
-  bindSwitch('swFastQuality', 'fastQuality');
-  bindSwitch('swShowLogo', 'showLogo');
-  bindSwitch('swLogoOutline', 'logoOutline');
-  bindSwitch('swShowWeather', 'showWeather');
-  bindSwitch('swShowVerifyBar', 'showVerifyBar');
-  bindSwitch('swShowCorner', 'showCorner');
-  bindSwitch('swAutoSyncTime', 'autoSyncTime');
-  bindSwitch('swAutoIncrement', 'autoIncrement');
-}
-
-initPwaIcons();
-loadSavedState();
-bindEvents();
-syncUI();
-renderPreview();
-</script>
-</body>
-</html>
+      img.src = dataUrl
