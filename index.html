@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="碧桂园水印" />
 <meta name="theme-color" content="#0b1120" />
-<title>碧桂园水印助手 v3.0</title>
+<title>碧桂园水印助手 v3.1</title>
 <link id="faviconLink" rel="icon" type="image/png" href="" />
 <link id="appleIconLink" rel="apple-touch-icon" href="" />
 <link id="manifestLink" rel="manifest" href="" />
@@ -59,22 +59,38 @@
   }
   #wmCanvas { display: block; max-width: 100%; max-height: 320px; }
 
-  /* 多图缩略条 */
+  /* 多图缩略条（带单张独立删除 + 追加） */
   .thumb-bar {
     display: flex; gap: 8px; overflow-x: auto;
     margin-top: 10px; padding-bottom: 4px;
   }
   .thumb-item {
-    position: relative; width: 52px; height: 52px;
-    border-radius: 6px; overflow: hidden;
+    position: relative; width: 60px; height: 60px;
+    border-radius: 7px; overflow: hidden;
     border: 2px solid transparent; flex-shrink: 0; cursor: pointer;
+    background: #020617;
   }
   .thumb-item.active { border-color: var(--primary-light); }
   .thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .thumb-num {
-    position: absolute; right: 2px; bottom: 2px;
+    position: absolute; left: 2px; bottom: 2px;
     background: rgba(0,0,0,0.75); color: #fff;
-    font-size: 10px; padding: 1px 4px; border-radius: 4px;
+    font-size: 10px; padding: 1px 5px; border-radius: 4px;
+  }
+  .thumb-del {
+    position: absolute; top: 2px; right: 2px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(220, 38, 38, 0.92); color: #fff;
+    border: 1px solid rgba(255,255,255,0.7);
+    font-size: 13px; font-weight: 700; line-height: 1;
+    padding: 0; cursor: pointer; z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .thumb-add {
+    width: 60px; height: 60px; border-radius: 7px; flex-shrink: 0;
+    border: 1.5px dashed var(--border); background: var(--surface);
+    color: var(--muted); font-size: 24px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
   }
 
   /* 照片操作栏 */
@@ -367,7 +383,7 @@
       <div class="saved-addrs" id="savedAddrsPills"></div>
 
       <div class="input-group" id="weatherGroup">
-        <span class="field-label">实时天气行（勾选显示后生效，支持一键自动获取）</span>
+        <span class="field-label">实时天气行（默认关闭，点右侧获取并开启显示）</span>
         <div class="code-input-row">
           <input type="text" id="weatherInput" class="input-field" placeholder="如：晴 6°C 北风2级 体感4°C" />
           <button class="inline-btn accent" id="btnFetchWeather" onclick="fetchRealtimeWeather()">🌤️ 获取天气</button>
@@ -913,6 +929,25 @@ function renderSavedAddresses() {
   });
 }
 
+function removePhoto(idx) {
+  if (idx < 0 || idx >= state.photoList.length) return;
+  const removed = state.photoList.splice(idx, 1)[0];
+  if (removed && removed.url) URL.revokeObjectURL(removed.url);
+
+  if (state.photoList.length === 0) {
+    state.currentIndex = 0;
+    document.getElementById('collageResultBox').classList.add('hidden');
+  } else if (state.currentIndex >= state.photoList.length) {
+    state.currentIndex = state.photoList.length - 1;
+  } else if (idx < state.currentIndex) {
+    state.currentIndex -= 1;
+  }
+
+  updatePhotoUI();
+  renderPreview();
+  showToast('已删除该照片', 1200);
+}
+
 function updatePhotoUI() {
   const count = state.photoList.length;
   const infoEl = document.getElementById('imgInfo');
@@ -924,27 +959,54 @@ function updatePhotoUI() {
     const cur = state.photoList[state.currentIndex];
     infoEl.textContent = `第 ${state.currentIndex + 1}/${count} 张 · ${cur.width}×${cur.height}`;
     clearBtn.classList.remove('hidden');
-  } else {
-    infoEl.textContent = '演示底图 · 请选择照片';
-    clearBtn.classList.add('hidden');
-  }
 
-  if (count > 1) {
     thumbBar.classList.remove('hidden');
     thumbBar.innerHTML = '';
     state.photoList.forEach((item, idx) => {
       const div = document.createElement('div');
       div.className = 'thumb-item' + (idx === state.currentIndex ? ' active' : '');
-      div.innerHTML = `<img src="${item.url}" /><span class="thumb-num">${idx + 1}</span>`;
       div.onclick = () => {
         state.currentIndex = idx;
         updatePhotoUI();
         renderPreview();
       };
+
+      const img = document.createElement('img');
+      img.src = item.url;
+      div.appendChild(img);
+
+      const num = document.createElement('span');
+      num.className = 'thumb-num';
+      num.textContent = idx + 1;
+      div.appendChild(num);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'thumb-del';
+      delBtn.type = 'button';
+      delBtn.title = '删除这张照片';
+      delBtn.textContent = '×';
+      delBtn.onclick = (e) => {
+        e.stopPropagation();
+        removePhoto(idx);
+      };
+      div.appendChild(delBtn);
+
       thumbBar.appendChild(div);
     });
-    nextBtn.classList.toggle('hidden', state.currentIndex >= count - 1);
+
+    // 末尾“+”追加按钮
+    const addBtn = document.createElement('button');
+    addBtn.className = 'thumb-add';
+    addBtn.type = 'button';
+    addBtn.title = '继续添加照片';
+    addBtn.textContent = '+';
+    addBtn.onclick = () => document.getElementById('photoInput').click();
+    thumbBar.appendChild(addBtn);
+
+    nextBtn.classList.toggle('hidden', count <= 1 || state.currentIndex >= count - 1);
   } else {
+    infoEl.textContent = '演示底图 · 请选择照片';
+    clearBtn.classList.add('hidden');
     thumbBar.classList.add('hidden');
     nextBtn.classList.add('hidden');
   }
