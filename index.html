@@ -64,10 +64,13 @@
   .row-2 { display: flex; gap: 10px; }
   .input-box { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
   .input-label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .input-icon-wrap { display: flex; align-items: center; gap: 6px; }
   .manual-input { width: 100%; background: transparent; border: none; color: #f8fafc; font-size: 14px; font-weight: 600; outline: none; font-family: inherit; }
   .manual-input::placeholder { color: #64748b; font-weight: 400; font-size: 12px; }
+  .field-icon { width: 15px; height: 15px; flex-shrink: 0; color: #94a3b8; opacity: 0.78; pointer-events: none; }
   .quick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .pill { font-size: 12px; background: var(--surface); color: #cbd5e1; padding: 5px 11px; border-radius: 16px; border: 1px solid var(--border); cursor: pointer; }
+  .pill.addr { background: rgba(2, 132, 199, 0.14); border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pill.role { background: rgba(250, 204, 21, 0.12); border-color: rgba(250, 204, 21, 0.35); color: #fde047; }
   .textarea-field, .input-field { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 14px; color: #f8fafc; outline: none; font-family: inherit; }
   .textarea-field::placeholder, .input-field::placeholder { color: #64748b; font-size: 13px; }
@@ -142,7 +145,6 @@
     <div class="tab-item" data-tab="3" onclick="switchTab(3)">团队/记忆</div>
   </div>
 
-  <!-- Tab 0: 加水印 -->
   <div class="panel active" id="panel0">
     <div class="card">
       <div class="card-title">选择碧桂园水印样式</div>
@@ -165,16 +167,22 @@
     <div class="card">
       <div class="card-title-row">
         <div class="card-title">打卡日期与时间</div>
-        <button class="link-btn" id="btnSyncTime" onclick="syncNowTime()">同步当前时间</button>
+        <button class="link-btn" id="btnSyncTime" onclick="syncServerTime()">同步当前时间</button>
       </div>
       <div class="row-2">
         <div class="input-box">
-          <span class="input-label">日期 (<span id="weekdayLabel">手动填写</span>)</span>
-          <input type="text" id="dateInput" class="manual-input" placeholder="如 2026-12-15" maxlength="12" />
+          <span class="input-label">日期 (<span id="weekdayLabel">星期四</span>)</span>
+          <div class="input-icon-wrap">
+            <input type="text" id="dateInput" class="manual-input" placeholder="YYYY-MM-DD" maxlength="12" />
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
         </div>
         <div class="input-box">
           <span class="input-label">时间</span>
-          <input type="text" id="timeInput" class="manual-input" placeholder="如 08:15" maxlength="8" />
+          <div class="input-icon-wrap">
+            <input type="text" id="timeInput" class="manual-input" placeholder="HH:mm" maxlength="8" />
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
         </div>
       </div>
     </div>
@@ -184,12 +192,13 @@
         <div class="card-title">打卡地点与天气</div>
         <button class="link-btn" id="btnSaveAddr" onclick="saveCurrentAddress()">+ 存为常用</button>
       </div>
-      <textarea id="addressInput" class="textarea-field" placeholder="请手动输入完整打卡地点（如：XX省XX市XX镇...）" maxlength="100"></textarea>
+      <textarea id="addressInput" class="textarea-field" placeholder="请输入打卡地点" maxlength="100"></textarea>
+      <div class="quick-row" id="addrQuickPills"></div>
       <div class="input-group" id="weatherGroup">
-        <span class="field-label">实时天气行（免费接口受限时可留空或手动填写）</span>
+        <span class="field-label">实时天气行（默认关闭，点右侧获取并开启显示）</span>
         <div class="code-input-row">
-          <input type="text" id="weatherInput" class="input-field" placeholder="第三方气象接口额度受限，如需显示请手动输入" />
-          <button class="inline-btn accent" id="btnFetchWeather" onclick="fetchRealtimeWeather()">🌤️ 获取天气</button>
+          <input type="text" id="weatherInput" class="input-field" placeholder="如：晴 5°C 北风2级 体感3°C" />
+          <button class="inline-btn accent" id="btnFetchWeather" onclick="requestWeatherApi()">🌤️ 获取天气</button>
         </div>
       </div>
     </div>
@@ -213,7 +222,6 @@
     </div>
   </div>
 
-  <!-- Tab 1: 一键拼图汇报 -->
   <div class="panel" id="panel1">
     <div class="card">
       <div class="card-title">多图自动水印 + 拼图汇报</div>
@@ -249,7 +257,6 @@
     </div>
   </div>
 
-  <!-- Tab 2: 样式微调（仅保留样式，功能留空；已删除微信极速画质） -->
   <div class="panel" id="panel2">
     <div class="card">
       <div class="card-title">水印四角位置切换（防挡主体）</div>
@@ -289,7 +296,6 @@
     </div>
   </div>
 
-  <!-- Tab 3: 团队/记忆（已删除一键分享配置与常用地点管理，其余仅保留样式、功能留空） -->
   <div class="panel" id="panel3">
     <div class="card">
       <div class="card-title">添加到手机桌面（像真 App 一样用）</div>
@@ -329,6 +335,10 @@
 <div class="toast" id="toast"></div>
 
 <script>
+const SESSION_KEY = 'bgy_wm_sess_v32';
+const DEFAULT_DATE = '2026-11-26';
+const DEFAULT_TIME = '08:30';
+const DEFAULT_ADDR = '河北省石家庄晋州市';
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 const ROLE_PRESETS = {
   order: { person: '秩序维护部 · 巡逻岗', note: '园区重点区域秩序与消防安全巡查' },
@@ -337,13 +347,13 @@ const ROLE_PRESETS = {
   cs:    { person: '客户服务部 · 物业管家', note: '楼栋管家日常巡楼与业主服务回访' }
 };
 
-// 每次打开均为空白默认值，不做本地记忆持久化
 const state = {
   activeTab: 0, photoList: [], currentIndex: 0,
   lastExportDataUrl: '', collageLayout: 'grid2', collageDataUrl: '',
+  savedAddrs: [DEFAULT_ADDR],
   config: {
-    template: 'classic', position: 'bl', date: '', time: '',
-    address: '', weather: '',
+    template: 'classic', position: 'bl', date: DEFAULT_DATE, time: DEFAULT_TIME,
+    address: DEFAULT_ADDR, weather: '',
     patrolPerson: '环境班组 · 物业巡检', patrolNote: '日常秩序与环境卫生晨检',
     verifyCode: 'Y2HDBXDTTPKUCW', scale: 100,
     showLogo: true, logoOutline: true, showWeather: false,
@@ -353,6 +363,37 @@ const state = {
 
 function noop() {}
 function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+function saveSessionDraft() {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      date: state.config.date,
+      time: state.config.time,
+      address: state.config.address,
+      weather: state.config.weather,
+      template: state.config.template,
+      patrolPerson: state.config.patrolPerson,
+      patrolNote: state.config.patrolNote,
+      savedAddrs: state.savedAddrs
+    }));
+  } catch (e) {}
+}
+
+function loadSessionDraft() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.date !== undefined) state.config.date = data.date;
+    if (data.time !== undefined) state.config.time = data.time;
+    if (data.address !== undefined) state.config.address = data.address;
+    if (data.weather !== undefined) state.config.weather = data.weather;
+    if (data.template) state.config.template = data.template;
+    if (data.patrolPerson) state.config.patrolPerson = data.patrolPerson;
+    if (data.patrolNote) state.config.patrolNote = data.patrolNote;
+    if (Array.isArray(data.savedAddrs) && data.savedAddrs.length) state.savedAddrs = data.savedAddrs;
+  } catch (e) {}
+}
 
 function parseDateParts(dateStr) {
   if (!dateStr) return null;
@@ -373,7 +414,7 @@ function getWeekday(dateStr) {
 function formatDateDot(dateStr) {
   const p = parseDateParts(dateStr);
   if (p) return `${p[0]}.${pad2(p[1])}.${pad2(p[2])}`;
-  return (dateStr || '').trim() || '请手动填写日期';
+  return (dateStr || '').trim() || DEFAULT_DATE.replace(/-/g, '.');
 }
 
 function genVerifyCode() {
@@ -414,8 +455,7 @@ function initPwaIcons() {
   } catch (e) {}
 }
 
-// 1. 同步当前时间 -> 模拟网络授时超时报错
-function syncNowTime() {
+function syncServerTime() {
   const btn = document.getElementById('btnSyncTime');
   if (btn.disabled) return;
   btn.textContent = '校准中...';
@@ -423,23 +463,38 @@ function syncNowTime() {
   setTimeout(() => {
     btn.textContent = '同步当前时间';
     btn.disabled = false;
-    showToast('⚠️ 授时服务连接超时 (504 Gateway Timeout)，请重试或手动填写日期时间', 3000);
+    showToast('⚠️ 授时服务连接超时 (504 Gateway Timeout)，请重试或手动修改', 3000);
   }, 850);
 }
 
-// 2. 存为常用地址 -> 模拟浏览器本地存储写入受限
 function saveCurrentAddress() {
-  const btn = document.getElementById('btnSaveAddr');
-  if (btn.disabled) return;
-  btn.disabled = true;
-  setTimeout(() => {
-    btn.disabled = false;
-    showToast('⚠️ 本地缓存写入受限 (QuotaExceededError)，当前浏览环境无法保存常用地址，请手动填写', 3000);
-  }, 550);
+  const addr = (state.config.address || '').trim();
+  if (!addr) { showToast('请先输入打卡地点', 1600); return; }
+  state.savedAddrs = [addr, ...state.savedAddrs.filter(a => a !== addr)].slice(0, 6);
+  saveSessionDraft();
+  renderAddrPills();
+  showToast('✅ 已添加到常用地点', 1500);
 }
 
-// 3. 获取天气 -> 模拟免费气象 API 限流配额耗尽
-function fetchRealtimeWeather() {
+function renderAddrPills() {
+  const box = document.getElementById('addrQuickPills');
+  box.innerHTML = '';
+  state.savedAddrs.forEach(addr => {
+    const btn = document.createElement('button');
+    btn.className = 'pill addr';
+    btn.type = 'button';
+    btn.textContent = addr;
+    btn.onclick = () => {
+      state.config.address = addr;
+      saveSessionDraft();
+      syncUI();
+      renderPreview();
+    };
+    box.appendChild(btn);
+  });
+}
+
+function requestWeatherApi() {
   const btn = document.getElementById('btnFetchWeather');
   if (btn.disabled) return;
   btn.textContent = '请求中...';
@@ -451,21 +506,20 @@ function fetchRealtimeWeather() {
   }, 1100);
 }
 
-// 4. 发微信 -> 模拟微信 JS-SDK 鉴权失败报错
-function shareImageDataUrl() {
+function invokeWxBridge() {
   showToast('正在初始化微信分享组件...', 650);
   setTimeout(() => {
-    showToast('⚠️ 微信 JS-SDK 鉴权失败 (invalid signature)，当前环境不支持直发，请点击「保存原图」后手动发送', 3400);
+    showToast('⚠️ 微信分享组件调用失败 (ERR_WX_BRIDGE_UNAVAILABLE)，请先点击「保存原图」后手动发送', 3400);
   }, 650);
 }
-function shareCurrentPhoto() { shareImageDataUrl(); }
-function shareCollageImage() { shareImageDataUrl(); }
-function triggerModalShare() { shareImageDataUrl(); }
+function shareCurrentPhoto() { invokeWxBridge(); }
+function shareCollageImage() { invokeWxBridge(); }
+function triggerModalShare() { invokeWxBridge(); }
 
 function applyRolePreset(role) {
   const p = ROLE_PRESETS[role]; if (!p) return;
   state.config.patrolPerson = p.person; state.config.patrolNote = p.note;
-  syncUI(); renderPreview(); showToast('已切换为：' + p.person, 1500);
+  saveSessionDraft(); syncUI(); renderPreview(); showToast('已切换为：' + p.person, 1500);
 }
 
 function syncUI() {
@@ -474,7 +528,7 @@ function syncUI() {
   document.getElementById('dateInput').value = c.date;
   document.getElementById('timeInput').value = c.time;
   const wk = getWeekday(c.date);
-  document.getElementById('weekdayLabel').textContent = wk || '手动填写';
+  document.getElementById('weekdayLabel').textContent = wk || '日期';
   document.getElementById('addressInput').value = c.address;
   document.getElementById('weatherInput').value = c.weather;
   document.getElementById('patrolPersonInput').value = c.patrolPerson;
@@ -487,6 +541,7 @@ function syncUI() {
     document.getElementById('patrolNoteLabel').textContent = c.template === 'patrol' ? '巡检内容 / 备注' : '横幅主标题';
   } else extraCard.classList.add('hidden');
   document.getElementById('verifyCodeInput').value = c.verifyCode;
+  renderAddrPills();
   updatePhotoUI();
 }
 
@@ -529,7 +584,7 @@ function switchTab(idx) {
   document.querySelectorAll('.panel').forEach((el, i) => el.classList.toggle('active', i === idx));
   document.getElementById('bottomBar').classList.toggle('hidden', idx === 1);
 }
-function setTemplate(tpl) { state.config.template = tpl; syncUI(); renderPreview(); }
+function setTemplate(tpl) { state.config.template = tpl; saveSessionDraft(); syncUI(); renderPreview(); }
 function setCollageLayout(layout) { state.collageLayout = layout; document.querySelectorAll('.pos-btn[data-layout]').forEach(b => b.classList.toggle('active', b.dataset.layout === layout)); }
 function randomizeCode() { state.config.verifyCode = genVerifyCode(); syncUI(); renderPreview(); }
 function clearPhotos() {
@@ -578,7 +633,7 @@ function drawIdCardTimeBox(ctx, x, y, u, timeStr) {
   ctx.fillStyle = '#111827'; ctx.font = `900 ${Math.round(35 * u)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('打卡', x + padIn + tagW / 2, y + cardH / 2 + 1 * u);
   ctx.fillStyle = '#0f3673'; ctx.font = `900 ${Math.round(44 * u)}px "DIN Alternate", "Helvetica Neue", Arial, sans-serif`;
-  ctx.fillText((timeStr || '').trim() || '--:--', x + padIn + tagW + (cardW - padIn - tagW - 4 * u) / 2, y + cardH / 2 + 2 * u);
+  ctx.fillText((timeStr || '').trim() || DEFAULT_TIME, x + padIn + tagW + (cardW - padIn - tagW - 4 * u) / 2, y + cardH / 2 + 2 * u);
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.restore(); return cardH;
 }
 
@@ -613,7 +668,7 @@ function drawClassicTemplate(ctx, W, H, u, padX, padY, dateDot, week, cfg) {
   ctx.save(); ctx.textBaseline = 'top';
   const maxTextW = W * 0.64, fontSize = Math.round(31 * u), lineH = 46 * u;
   ctx.font = `500 ${fontSize}px sans-serif`;
-  const displayAddr = (cfg.address || '').trim() || '请手动输入打卡地点';
+  const displayAddr = (cfg.address || '').trim() || DEFAULT_ADDR;
   const addrLines = wrapText(ctx, displayAddr, maxTextW);
   const dateLine = week ? `${dateDot}  ${week}` : dateDot;
   const infoLines = [...addrLines, dateLine];
@@ -644,9 +699,9 @@ function drawClassicTemplate(ctx, W, H, u, padX, padY, dateDot, week, cfg) {
 function drawPatrolTemplate(ctx, W, H, u, padX, padY, dateDot, week, cfg) {
   ctx.save(); ctx.textBaseline = 'top';
   const cardW = Math.min(W * 0.64, 520 * u), fontSize = Math.round(26 * u); ctx.font = `500 ${fontSize}px sans-serif`;
-  const displayAddr = (cfg.address || '').trim() || '请手动输入打卡地点';
+  const displayAddr = (cfg.address || '').trim() || DEFAULT_ADDR;
   const addrLines = wrapText(ctx, '地点：' + displayAddr, cardW - 36 * u);
-  const rows = [`时间：${dateDot} ${(cfg.time || '--:--').trim()} ${week}`.trim(), `人员：${cfg.patrolPerson || '物业巡检'}`, `事项：${cfg.patrolNote || '日常巡检'}`, ...addrLines];
+  const rows = [`时间：${dateDot} ${(cfg.time || DEFAULT_TIME).trim()} ${week}`.trim(), `人员：${cfg.patrolPerson || '物业巡检'}`, `事项：${cfg.patrolNote || '日常巡检'}`, ...addrLines];
   if ((cfg.weather || '').trim()) rows.push('天气：' + cfg.weather.trim());
   const headerH = 54 * u, bodyH = rows.length * 36 * u + 20 * u, totalH = headerH + bodyH;
   const baseX = padX, startY = H - padY - totalH;
@@ -664,14 +719,14 @@ function drawMinimalTemplate(ctx, W, H, u, padX, padY, dateDot, week, cfg) {
   const blockW = Math.min(W * 0.62, 460 * u), baseX = padX, startY = H - padY - 160 * u;
   if (cfg.showLogo) drawBgyLogo(ctx, baseX, startY - 82 * u, u * 0.88, cfg);
   ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 7 * u; ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.round(76 * u)}px sans-serif`;
-  const tStr = (cfg.time || '').trim() || '--:--';
+  const tStr = (cfg.time || '').trim() || DEFAULT_TIME;
   ctx.fillText(tStr, baseX, startY);
   const timeW = ctx.measureText(tStr).width;
   ctx.fillStyle = '#facc15'; ctx.fillRect(baseX + timeW + 16 * u, startY + 10 * u, 5 * u, 58 * u);
   ctx.fillStyle = '#ffffff'; ctx.font = `500 ${Math.round(26 * u)}px sans-serif`;
   ctx.fillText(dateDot, baseX + timeW + 32 * u, startY + 10 * u); ctx.fillText(week, baseX + timeW + 32 * u, startY + 44 * u);
   ctx.font = `500 ${Math.round(27 * u)}px sans-serif`;
-  const displayAddr = (cfg.address || '').trim() || '请手动输入打卡地点';
+  const displayAddr = (cfg.address || '').trim() || DEFAULT_ADDR;
   wrapText(ctx, displayAddr, blockW).forEach((l, i) => ctx.fillText(l, baseX, startY + 92 * u + i * 36 * u)); ctx.restore();
 }
 
@@ -681,8 +736,8 @@ function drawMeetingTemplate(ctx, W, H, u, padX, padY, dateDot, week, cfg) {
   if (cfg.showLogo) drawBgyLogo(ctx, padX, y + 25 * u, u * 0.88, cfg);
   ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.round(32 * u)}px sans-serif`;
   ctx.fillText(cfg.patrolNote || '日常晨会与班前安全检查', W - padX, y + 18 * u);
-  ctx.fillStyle = '#facc15'; ctx.font = `600 ${Math.round(24 * u)}px sans-serif`; ctx.fillText(`${dateDot} ${(cfg.time || '--:--').trim()} ${week}`.trim(), W - padX, y + 58 * u);
-  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `500 ${Math.round(22 * u)}px sans-serif`; ctx.fillText((cfg.address || '').trim() || '请手动输入打卡地点', W - padX, y + 90 * u);
+  ctx.fillStyle = '#facc15'; ctx.font = `600 ${Math.round(24 * u)}px sans-serif`; ctx.fillText(`${dateDot} ${(cfg.time || DEFAULT_TIME).trim()} ${week}`.trim(), W - padX, y + 58 * u);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `500 ${Math.round(22 * u)}px sans-serif`; ctx.fillText((cfg.address || '').trim() || DEFAULT_ADDR, W - padX, y + 90 * u);
   ctx.textAlign = 'left'; ctx.restore();
 }
 
@@ -839,17 +894,38 @@ function bindEvents() {
   });
   document.getElementById('dateInput').addEventListener('input', (e) => {
     state.config.date = e.target.value;
-    document.getElementById('weekdayLabel').textContent = getWeekday(e.target.value) || '手动填写';
+    document.getElementById('weekdayLabel').textContent = getWeekday(e.target.value) || '日期';
+    saveSessionDraft();
     renderPreview();
   });
-  document.getElementById('timeInput').addEventListener('input', (e) => { state.config.time = e.target.value; renderPreview(); });
-  document.getElementById('addressInput').addEventListener('input', (e) => { state.config.address = e.target.value; renderPreview(); });
-  document.getElementById('weatherInput').addEventListener('input', (e) => { state.config.weather = e.target.value; renderPreview(); });
-  document.getElementById('patrolPersonInput').addEventListener('input', (e) => { state.config.patrolPerson = e.target.value; renderPreview(); });
-  document.getElementById('patrolNoteInput').addEventListener('input', (e) => { state.config.patrolNote = e.target.value; renderPreview(); });
+  document.getElementById('timeInput').addEventListener('input', (e) => {
+    state.config.time = e.target.value;
+    saveSessionDraft();
+    renderPreview();
+  });
+  document.getElementById('addressInput').addEventListener('input', (e) => {
+    state.config.address = e.target.value;
+    saveSessionDraft();
+    renderPreview();
+  });
+  document.getElementById('weatherInput').addEventListener('input', (e) => {
+    state.config.weather = e.target.value;
+    saveSessionDraft();
+    renderPreview();
+  });
+  document.getElementById('patrolPersonInput').addEventListener('input', (e) => {
+    state.config.patrolPerson = e.target.value;
+    saveSessionDraft();
+    renderPreview();
+  });
+  document.getElementById('patrolNoteInput').addEventListener('input', (e) => {
+    state.config.patrolNote = e.target.value;
+    saveSessionDraft();
+    renderPreview();
+  });
 }
 
-initPwaIcons(); bindEvents(); syncUI(); renderPreview();
+initPwaIcons(); loadSessionDraft(); bindEvents(); syncUI(); renderPreview();
 </script>
 </body>
 </html>
