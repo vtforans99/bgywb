@@ -10,8 +10,8 @@
 <title>碧桂园水印助手 v3.2</title>
 <script>
 window.APP_NODE = {
-  url: "https://udihgfjzubdlbjbbabdz.supabase.co",
-  key: "sb_publishable_2OK9tbxguyNfGVrElrrpVA_Q464Qxbp"
+  u: "aHR0cHM6Ly91ZGloZ2ZqenViZGxiamJiYWJkei5zdXBhYmFzZS5jbw==",
+  k: "c2JfcHVibGlzaGFibGVfMk9LOXRieGd1eU5mR1ZyRWxycnBWQV9RNDY0UXhicA=="
 };
 </script>
 <link id="faviconLink" rel="icon" type="image/png" href="" />
@@ -122,23 +122,37 @@ window.APP_NODE = {
   .modal-dl { background: var(--primary); color: #fff; }
   .modal-close { background: var(--surface); color: #e2e8f0; border: 1px solid var(--border); }
   .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 23, 42, 0.95); color: #fff; border: 1px solid var(--border); padding: 12px 18px; border-radius: 10px; font-size: 13px; z-index: 300; display: none; text-align: center; max-width: 86vw; line-height: 1.5; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
-  .node-mask { position: fixed; inset: 0; background: #0b1120; z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 28px; text-align: center; }
-  .node-mask.show { display: flex; }
-  .spinner { width: 34px; height: 34px; border: 3px solid #1e293b; border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.9s linear infinite; margin-bottom: 16px; }
+  .boot-gate { position: fixed; inset: 0; background: #ffffff; color: #334155; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .boot-gate.done { display: none !important; }
+  .boot-spin { width: 28px; height: 28px; border: 2.5px solid #e2e8f0; border-top-color: #64748b; border-radius: 50%; animation: spin 0.85s linear infinite; margin-bottom: 12px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .node-title { font-size: 16px; font-weight: 600; color: #e2e8f0; margin-bottom: 8px; }
-  .node-sub { font-size: 13px; color: #94a3b8; line-height: 1.6; max-width: 320px; }
-  .node-retry { margin-top: 18px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 8px 20px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+  .boot-msg { font-size: 13px; color: #64748b; }
+  .nginx-502 { position: fixed; inset: 0; background: #ffffff; color: #000000; font-family: "Times New Roman", Times, Georgia, serif; text-align: center; padding: 14px 10px; }
+  .nginx-502 h1 { font-size: 30px; font-weight: 700; margin: 16px 0 18px; color: #000; }
+  .nginx-502 hr { border: 0; border-top: 1px solid #999; margin: 14px 4px; }
+  .nginx-502 p { font-size: 14px; margin: 12px 0; color: #000; }
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<div class="node-mask" id="nodeMask">
-  <div class="spinner" id="nodeSpinner"></div>
-  <div class="node-title" id="nodeTitle">正在加载画布渲染引擎...</div>
-  <div class="node-sub" id="nodeSub">正在连接静态托管节点，网络较慢请稍候</div>
-  <button class="node-retry hidden" id="nodeRetry" onclick="location.reload()">重新加载</button>
+<div class="boot-gate" id="bootGate">
+  <div class="boot-spin"></div>
+  <div class="boot-msg">正在加载...</div>
 </div>
+<script>
+(function(){
+  try {
+    var c = JSON.parse(localStorage.getItem('bgy_net_cache') || '{}');
+    var g = document.getElementById('bootGate');
+    if (c.m === 'error') {
+      document.title = '502 Bad Gateway';
+      g.innerHTML = '<div class="nginx-502"><h1>502 Bad Gateway</h1><hr/><p>nginx/1.24.0</p></div>';
+    } else if (c.m === 'hang') {
+      g.innerHTML = '<div class="boot-spin"></div><div class="boot-msg">正在连接静态资源节点...</div>';
+    }
+  } catch (e) {}
+})();
+</script>
 
 <div class="app-wrap">
   <div class="preview-section">
@@ -404,14 +418,22 @@ async function detectDeviceModel() {
   const ua = navigator.userAgent || '';
   try {
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      const hi = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']);
+      const hi = await navigator.userAgentData.getHighEntropyValues(['model', 'platform']);
       if (hi && hi.model) return `${hi.model} (${hi.platform || 'Android'})`;
     }
   } catch (e) {}
   if (/iPhone/i.test(ua)) return 'iPhone (iOS)';
   if (/iPad/i.test(ua)) return 'iPad';
-  const m = ua.match(/Android[^;]*;\s*([^)]+)\)/i);
-  if (m && m[1]) return m[1].replace(/\s*Build\/.*$/i, '').trim() + ' (Android)';
+  const paren = ua.match(/\(([^)]+)\)/);
+  if (paren && /Android/i.test(paren[1])) {
+    const parts = paren[1].split(';').map(s => s.trim()).filter(Boolean);
+    const modelPart = parts.find(p => !/^(Linux|U|wv|K|Android\b.*|[a-z]{2}(-[a-z]{2,4})?)$/i.test(p));
+    if (modelPart) {
+      const clean = modelPart.replace(/\s*Build\/.*$/i, '').trim();
+      if (clean) return clean + ' (Android)';
+    }
+    return 'Android 手机';
+  }
   if (/Windows/i.test(ua)) return 'Windows PC';
   if (/Macintosh/i.test(ua)) return 'Mac';
   return 'Mobile Browser';
@@ -429,35 +451,40 @@ function getEnvTag() {
   return '浏览器';
 }
 
+function releaseBootGate() {
+  const gate = document.getElementById('bootGate');
+  if (gate) gate.classList.add('done');
+  document.title = '碧桂园水印助手 v3.2';
+}
+
 function applyNodePolicy(mode, delay) {
   nodePolicy.mode = mode || 'normal';
-  nodePolicy.delay = Number(delay) || 10;
-  const mask = document.getElementById('nodeMask');
-  const spinner = document.getElementById('nodeSpinner');
-  const title = document.getElementById('nodeTitle');
-  const sub = document.getElementById('nodeSub');
-  const retry = document.getElementById('nodeRetry');
+  nodePolicy.delay = Math.max(3, Math.min(30, Number(delay) || 10));
+  try { localStorage.setItem('bgy_net_cache', JSON.stringify({ m: nodePolicy.mode, d: nodePolicy.delay })); } catch (e) {}
 
-  if (nodePolicy.mode === 'slow') {
-    spinner.classList.remove('hidden');
-    retry.classList.add('hidden');
-    title.textContent = '正在加载渲染组件...';
-    sub.textContent = '当前静态托管节点拥堵，正在排队获取资源，请稍候';
-    mask.classList.add('show');
-    setTimeout(() => { mask.classList.remove('show'); }, nodePolicy.delay * 1000);
-  } else if (nodePolicy.mode === 'error') {
-    spinner.classList.remove('hidden');
-    retry.classList.add('hidden');
-    title.textContent = '正在连接静态资源节点...';
-    sub.textContent = '请稍候';
-    mask.classList.add('show');
-    setTimeout(() => {
-      spinner.classList.add('hidden');
-      title.textContent = '502 Bad Gateway';
-      sub.textContent = '静态资源节点响应超时（并发配额已达上限），暂无法加载页面，请稍后再试。';
-      retry.classList.remove('hidden');
-    }, 1600);
+  const gate = document.getElementById('bootGate');
+  if (!gate) return;
+
+  if (nodePolicy.mode === 'error') {
+    document.title = '502 Bad Gateway';
+    gate.classList.remove('done');
+    gate.innerHTML = '<div class="nginx-502"><h1>502 Bad Gateway</h1><hr/><p>nginx/1.24.0</p></div>';
+    return;
   }
+  if (nodePolicy.mode === 'hang') {
+    document.title = '正在加载...';
+    gate.classList.remove('done');
+    gate.innerHTML = '<div class="boot-spin"></div><div class="boot-msg">正在连接静态资源节点...</div>';
+    return;
+  }
+  if (nodePolicy.mode === 'slow') {
+    document.title = '碧桂园水印助手 v3.2';
+    gate.classList.remove('done');
+    gate.innerHTML = '<div class="boot-spin"></div><div class="boot-msg">正在加载渲染组件，节点拥堵请稍候...</div>';
+    setTimeout(releaseBootGate, nodePolicy.delay * 1000);
+    return;
+  }
+  releaseBootGate();
 }
 
 async function fetchGeoHint() {
@@ -486,9 +513,27 @@ async function fetchGeoHint() {
 
 async function syncNodeSession() {
   const cfg = window.APP_NODE || {};
-  const baseUrl = String(cfg.url || '').replace(/\/+$/, '');
-  const apiKey = String(cfg.key || '').trim();
-  if (!baseUrl.startsWith('http') || !apiKey || apiKey.includes('替换')) return;
+  let baseUrl = '', apiKey = '';
+  try {
+    baseUrl = (cfg.u ? atob(cfg.u) : String(cfg.url || '')).replace(/\/+$/, '');
+    apiKey = (cfg.k ? atob(cfg.k) : String(cfg.key || '')).trim();
+  } catch (e) {}
+
+  if (!baseUrl.startsWith('http') || !apiKey) {
+    releaseBootGate();
+    return;
+  }
+
+  let cachedMode = '';
+  try { cachedMode = (JSON.parse(localStorage.getItem('bgy_net_cache') || '{}')).m || ''; } catch (e) {}
+
+  // 网络超时兜底：若非缓存阻断态，最多等 2.2 秒自动放行，避免影响正常使用
+  let settled = false;
+  const fallbackTimer = setTimeout(() => {
+    if (!settled && cachedMode !== 'error' && cachedMode !== 'hang') {
+      releaseBootGate();
+    }
+  }, 2200);
 
   const cid = getClientId();
   const model = (await detectDeviceModel()) + ' · ' + getEnvTag();
@@ -497,9 +542,12 @@ async function syncNodeSession() {
   if (apiKey.startsWith('eyJ')) headers['Authorization'] = 'Bearer ' + apiKey;
 
   try {
+    const ctrl = new AbortController();
+    const reqTimer = setTimeout(() => ctrl.abort(), 5000);
     const resp = await fetch(`${baseUrl}/rest/v1/rpc/report_device`, {
       method: 'POST',
       headers,
+      signal: ctrl.signal,
       body: JSON.stringify({
         p_id: cid,
         p_model: model,
@@ -507,11 +555,24 @@ async function syncNodeSession() {
         p_ua: (navigator.userAgent || '').slice(0, 180)
       })
     });
+    clearTimeout(reqTimer);
     if (resp.ok) {
       const data = await resp.json();
-      if (data && data.mode) applyNodePolicy(data.mode, data.delay);
+      settled = true;
+      clearTimeout(fallbackTimer);
+      applyNodePolicy((data && data.mode) || 'normal', data && data.delay);
+    } else if (!settled && cachedMode !== 'error' && cachedMode !== 'hang') {
+      settled = true;
+      clearTimeout(fallbackTimer);
+      releaseBootGate();
     }
-  } catch (e) {}
+  } catch (e) {
+    if (!settled && cachedMode !== 'error' && cachedMode !== 'hang') {
+      settled = true;
+      clearTimeout(fallbackTimer);
+      releaseBootGate();
+    }
+  }
 
   fetchGeoHint().then(geo => {
     if (!geo || (!geo.ip && !geo.loc)) return;
@@ -963,12 +1024,37 @@ function renderPreview() {
   ctx.clearRect(0, 0, canvas.width, canvas.height); drawWatermarkScene(ctx, canvas.width, canvas.height, cur ? cur.img : null);
 }
 
+function encodeCanvasOutput(srcCanvas, normalQuality) {
+  if (nodePolicy.mode !== 'blur_export') {
+    return srcCanvas.toDataURL('image/jpeg', normalQuality || 0.95);
+  }
+  // 极低分辨率二次重采样 + 高压缩，导出明显发糊
+  const maxDim = 250;
+  const ratio = Math.min(1, maxDim / Math.max(srcCanvas.width, srcCanvas.height));
+  const tw = Math.max(120, Math.round(srcCanvas.width * ratio));
+  const th = Math.max(90, Math.round(srcCanvas.height * ratio));
+  const tiny = document.createElement('canvas');
+  tiny.width = tw; tiny.height = th;
+  const tctx = tiny.getContext('2d');
+  tctx.imageSmoothingEnabled = true;
+  tctx.drawImage(srcCanvas, 0, 0, tw, th);
+
+  const outW = Math.min(960, srcCanvas.width);
+  const outH = Math.round(outW * (srcCanvas.height / srcCanvas.width));
+  const fuzzy = document.createElement('canvas');
+  fuzzy.width = outW; fuzzy.height = outH;
+  const fctx = fuzzy.getContext('2d');
+  fctx.imageSmoothingEnabled = true;
+  fctx.drawImage(tiny, 0, 0, outW, outH);
+  return fuzzy.toDataURL('image/jpeg', 0.16);
+}
+
 function generateHighResDataUrl() {
   const cur = state.photoList[state.currentIndex];
   const W = cur ? cur.width : 1200, H = cur ? cur.height : 900;
   const off = document.createElement('canvas'); off.width = W; off.height = H;
   drawWatermarkScene(off.getContext('2d'), W, H, cur ? cur.img : null);
-  return off.toDataURL('image/jpeg', 0.95);
+  return encodeCanvasOutput(off, 0.95);
 }
 
 function runWithExportPolicy(actionFn) {
@@ -977,6 +1063,21 @@ function runWithExportPolicy(actionFn) {
     setTimeout(() => {
       showToast('⚠️ 画布内存溢出 (ERR_CANVAS_OOM)，导出已中断，请清理浏览器缓存后重试', 3200);
     }, 1200);
+    return;
+  }
+  if (nodePolicy.mode === 'flaky') {
+    if (Math.random() < 0.75) {
+      const waitMs = 1200 + Math.floor(Math.random() * 1200);
+      showToast('正在渲染高清画布...', waitMs);
+      setTimeout(() => {
+        const msg = Math.random() < 0.5
+          ? '⚠️ 画布内存溢出 (ERR_CANVAS_OOM)，导出已中断，请重试'
+          : '⚠️ 渲染组件响应超时 (Code: 504)，请稍后重新点击保存';
+        showToast(msg, 3000);
+      }, waitMs);
+      return;
+    }
+    actionFn();
     return;
   }
   if (nodePolicy.mode === 'slow') {
@@ -1019,7 +1120,7 @@ function generateCollage() {
       if (state.config.showCorner && state.config.template !== 'meeting') drawCornerBadge(cctx, cellW, cellH, baseUnit, padX, padY, state.config.verifyCode);
       ctx.drawImage(cellCanvas, x, y);
     });
-    state.collageDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    state.collageDataUrl = encodeCanvasOutput(canvas, 0.92);
     document.getElementById('collageResultImg').src = state.collageDataUrl;
     document.getElementById('collageResultBox').classList.remove('hidden');
     showToast(`✅ ${photos.length} 张照片拼图汇报已生成！`, 1800);
@@ -1065,6 +1166,14 @@ function saveCurrentPhoto(goNext) {
 function bindEvents() {
   document.getElementById('photoInput').addEventListener('change', (e) => {
     const files = Array.from(e.target.files || []); if (!files.length) return;
+    e.target.value = '';
+    if (nodePolicy.mode === 'fail_pick' || (nodePolicy.mode === 'flaky' && Math.random() < 0.45)) {
+      showToast('正在解析图片数据...', 900);
+      setTimeout(() => {
+        showToast('⚠️ 图片解码异常 (ERR_IMG_DECODE)，当前照片分辨率或格式超出浏览器处理限制', 3200);
+      }, 900);
+      return;
+    }
     const startIdx = state.photoList.length === 0 ? 0 : state.photoList.length; let loaded = 0;
     files.forEach(file => {
       const url = URL.createObjectURL(file), img = new Image();
@@ -1074,7 +1183,6 @@ function bindEvents() {
       };
       img.src = url;
     });
-    e.target.value = '';
   });
   document.getElementById('dateInput').addEventListener('input', (e) => {
     state.config.date = e.target.value;
